@@ -1,0 +1,42 @@
+<html>
+    <head>
+        <meta content="text/html;charset=utf-8" http-equiv="Content-Type">
+        <meta content="utf-8" http-equiv="encoding">
+        <style>
+            canvas {border: 1px solid #999999}
+        </style>
+        <script lang="javascript" src="codespace_api.js"></script>
+        <script lang="javascript" src="voronoipoint.js"></script>
+        <script lang="javascript" src="delauney.js"></script>
+        <script lang="javascript" src="pathfinder.js"></script>
+        <script lang="javascript" src="voronoi.js"></script>
+        <script lang="javascript" src="dataloader.js"></script>
+        <script lang="javascript" src="input.js"></script>
+
+        <title>Voronoi Tesselation</title>
+    </head>
+    <body>
+        <div style="margin: auto; width: 800px;">
+            <div style="background: #1e1e1e; color: #fff; padding: 10px; margin-bottom: 10px; border-radius: 5px;">
+        <label for="mainCsvFile">Upload Astronomy CSV Data Field: </label>
+        <input type="file" id="mainCsvFile" accept=".csv">
+</div>
+
+<canvas id="aCanvas" width="800" height="600"></canvas>
+        </div>
+        
+        <p>
+            X: <span id="x-value">0</span>
+        </p>
+        <p>
+            Y: <span id="y-value">0</span>
+        </p>
+        
+        <script>
+            window.addEventListener('mousemove', function(e) {
+                document.getElementById('x-value').textContent = e.clientX;
+                document.getElementById('y-value').textContent = e.clientY;
+            });
+        </script>
+    </body>
+</html>
