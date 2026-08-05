@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Cosmic Filament Pathfinder - Monte Carlo Analysis</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #121212;
+            color: #ffffff;
+            margin: 20px;
+        }
+        #controls {
+            background-color: #1e1e1e;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            max-width: 1000px;
+        }
+        .control-group {
+            margin-bottom: 12px;
+        }
+        label {
+            margin-right: 15px;
+        }
+        input[type="number"], input[type="range"] {
+            background: #2a2a2a;
+            border: 1px solid #555;
+            color: #fff;
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+        button {
+            background-color: #007acc;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 5px;
+        }
+        button:hover { 
+            background-color: #005999; 
+        }
+        .btn-run { 
+            background-color: #ff9900; 
+            color: #000; 
+            font-weight: bold; 
+        }
+        .btn-run:hover { 
+            background-color: #cc7a00; 
+        }
+        .btn-export { 
+            background-color: #28a745; 
+        }
+        .btn-export:hover { 
+            background-color: #1e7e34; 
+        }
+        .btn-clear { 
+            background-color: #cc2222; 
+        }
+        .btn-clear:hover { 
+            background-color: #991111; 
+        }
+        #dataInfo {
+            background-color: #262626;
+            padding: 10px;
+            border-left: 4px solid #00ff00;
+            margin-top: 10px;
+            font-family: monospace;
+        }
+        #status {
+            color: #00ff00;
+            font-family: monospace;
+            margin-bottom: 10px;
+        }
+        #layout {
+            display: flex;
+            gap: 20px;
+        }
+        canvas {
+            border: 1px solid #444;
+            background-color: #ffffff;
+            cursor: crosshair;
+        }
+        #histogramCanvas {
+            border: 1px solid #444;
+            background-color: #1a1a1a;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>Cosmic Structure Pathfinder: Monte Carlo Spine Density</h2>
+
+    <div id="controls">
+        <div class="control-group">
+            <label><strong>1. Galaxy Catalog CSV:</strong> <input type="file" id="csvFileInput" accept=".csv"></label>
+            <label><input type="checkbox" id="renderBackground" checked onchange="tesselate()"> Render Mesh Overlay</label>
+        </div>
+
+        <hr style="border-color: #333;">
+
+        <div class="control-group">
+            <strong>2. Monte Carlo Parameters:</strong><br>
+            <div style="margin-top: 8px;">
+                <label>
+                    Mean Penalty ($\mu$): 
+                    <input type="range" id="penaltyWeight" min="1" max="50" step="0.5" value="15.0" 
+                           oninput="document.getElementById('penaltyVal').textContent = this.value; if(typeof tesselate === 'function') tesselate();">
+                    <span id="penaltyVal" style="font-weight: bold; color: #00e5ff;">15.0</span>
+                </label>
+
+                <label style="margin-left: 15px;">
+                    Std Dev ($\sigma$): 
+                    <input type="number" id="inputSigma" value="1.5" step="0.1" style="width: 55px;">
+                </label>
+
+                <label style="margin-left: 15px;">
+                    Runs ($N$): 
+                    <input type="number" id="inputNumRuns" value="1000" min="10" max="10000" style="width: 70px;">
+                </label>
+            </div>
+        </div>
+
+        <hr style="border-color: #333;">
+
+        <div class="control-group">
+            <strong>3. Grouping & Execution:</strong><br>
+            <div style="margin-top: 8px;">
+                RA (°): <input type="number" id="inputRa" step="0.0001" style="width: 85px;" placeholder="96.0655">
+                Dec (°): <input type="number" id="inputDec" step="0.0001" style="width: 85px;" placeholder="-53.6190">
+                Group (k): <input type="number" id="inputK" value="1" min="1" max="20" style="width: 45px;">
+
+                <button id="btnSetStart">Set Start</button>
+                <button id="btnSetEnd">Set End</button>
+                <button id="btnClearGroups" class="btn-clear">Clear</button>
+                <button id="btnRunMC" class="btn-run" onclick="if(typeof runMonteCarloSimulation === 'function') runMonteCarloSimulation();">▶ Run Simulation</button>
+                <button id="btnExportJSON" class="btn-export" onclick="if(typeof exportSpineDataJSON === 'function') exportSpineDataJSON();">Export JSON</button>
+            </div>
+        </div>
+        <div style="font-size: 0.85em; color: #888;">
+            <em>Tip: Click a galaxy on canvas or type coordinates to set start/end nodes before running the simulation!</em>
+        </div>
+    </div>
+
+    <div id="status">Load your CSV catalog to begin.</div>
+
+    <div id="layout">
+        <div>
+            <h4 style="margin: 0 0 5px 0;">Filament Density Heatmap</h4>
+            <canvas id="aCanvas" width="900" height="700"></canvas>
+        </div>
+
+        <div>
+            <h4 style="margin: 0 0 5px 0;">Penalty Distribution ($\mu$)</h4>
+            <canvas id="histogramCanvas" width="280" height="220"></canvas>
+        </div>
+    </div>
+
+    <div id="dataInfo">
+        Position: X: <span id="x-value">0</span> | Y: <span id="y-value">0</span>
+    </div>
+
+    <script src="constants.js"></script>
+    <script src="voronoipoint.js"></script>
+    <script src="dataloader.js"></script>
+    <script src="delaunay.js"></script>
+    <script src="voronoi.js"></script>
+    <script src="pathfinder.js"></script>
+    <script src="input.js"></script>
+</body>
+</html>
